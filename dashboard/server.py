@@ -28,7 +28,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from analysis import ACCOUNTS, analyze, next_scheduled
+from analysis import ACCOUNTS, STOCK_DIR, analyze, analyze_stock, next_scheduled
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -56,6 +56,8 @@ def git_pull(force=False):
     if not force and time.time() - _last_pull < 300:
         return True, "recent"
     code, out = sh(["git", "-C", str(REPO), "pull", "--ff-only", "-q"])
+    if (STOCK_DIR.parent / ".git").exists():  # private stock repo; a failure here only leaves it stale
+        sh(["git", "-C", str(STOCK_DIR.parent), "pull", "--ff-only", "-q"])
     if code == 0:
         _last_pull = time.time()
     return code == 0, out
@@ -77,6 +79,7 @@ def status():
     runs, err = gh_runs()
     return {
         "accounts": [analyze(k) for k in ACCOUNTS],
+        "stock": analyze_stock(),
         "runs": runs, "runs_error": err,
         "sync_ok": pulled, "sync_msg": "" if pulled else msg,
         "next_run": next_scheduled(),

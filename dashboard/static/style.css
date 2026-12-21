@@ -101,7 +101,7 @@ button, input, select { font: inherit; color: inherit; }
 .panel-head h2 { font-size: 18px; }
 .minor-head { font-size: 14px; margin: 20px 0 6px; }
 .controls { display: flex; gap: 8px; align-items: center; }
-.lower { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
 .lower .panel { margin-bottom: 0; }
 
 .btn {
@@ -147,10 +147,10 @@ td.num, th.num { text-align: right; }
 .runs li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rule); font-size: 14px; }
 .runs .st { font-weight: 600; }
 
-.bt-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 12px; }
+.bt-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; margin-top: 12px; }
 .bt-form label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
 .bt-form label:first-child, .bt-form label:nth-child(4), .presets, #btn-bt { grid-column: 1 / -1; }
-.bt-form input, .bt-form select { border: 1px solid var(--rule); border-radius: 6px; padding: 7px 8px; background: var(--surface); color: var(--ink); }
+.bt-form input, .bt-form select { width: 100%; min-width: 0; border: 1px solid var(--rule); border-radius: 6px; padding: 7px 8px; background: var(--surface); color: var(--ink); }
 .presets { display: flex; gap: 8px; flex-wrap: wrap; }
 .bt-result { margin-top: 16px; }
 .bt-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; margin-bottom: 8px; }
@@ -167,7 +167,7 @@ td.num, th.num { text-align: right; }
 .toast.err { background: var(--bad); color: #fff; }
 
 @media (max-width: 860px) {
-  .verdict, .readiness, .accounts, .lower { grid-template-columns: 1fr; }
+  .verdict, .readiness, .accounts, .lower { grid-template-columns: minmax(0, 1fr); }
   .countdown { text-align: left; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -191,3 +191,12 @@ td.num, th.num { text-align: right; }
 .choices summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .choices p { margin: 8px 0; max-width: 70ch; }
 .choices table { width: 100%; }
+
+/* Stock account */
+.stock { margin-top: 28px; min-width: 0; }
+.stock .blurb { max-width: 75ch; }
+.stock .figs { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 14px 0 8px; }
+.stock .figs > div { display: flex; flex-direction: column; min-width: 0; }
+.stock-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; margin-top: 12px; }
+.stock-grid > div { min-width: 0; overflow-x: auto; }
+@media (max-width: 760px) { .stock-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -3,6 +3,7 @@ hosted GitHub Pages build (build_site.py), so both show identical numbers.
 Needs only pandas."""
 
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -143,3 +144,60 @@ def next_scheduled():
     return nxt.isoformat()
 
 
+
+
+# ---------- stock paper account (private repo Chevinjeon/stock-paper-tracker) ----------
+
+STOCK_DIR = Path(os.environ.get("STOCK_STATE_DIR", Path.home() / "stock-paper-tracker" / "state"))
+STOCK_ANALYSTS = [("warren_buffett_agent", "Buffett"), ("peter_lynch_agent", "Lynch"),
+                  ("technical_analyst_agent", "Technical")]
+
+
+def analyze_stock():
+    """Alpaca paper account of the AI-analyst + QUBO stock system, measured
+    from its first snapshot (2026-12-21) against SPY over the same dates.
+    None when the private repo's state isn't available here."""
+    eq_path, runs_path = STOCK_DIR / "equity.csv", STOCK_DIR / "runs.csv"
+    if not eq_path.exists():
+        return None
+    eq = pd.read_csv(eq_path, parse_dates=["time"])
+    eq = eq.dropna(subset=["equity"])
+    start, last = eq.iloc[0], eq.iloc[-1]
+    spy_ok = pd.notna(start["spy"]) and pd.notna(last["spy"])
+    series = [{"t": r.time.isoformat(), "equity": round(float(r.equity), 2),
+               "spy": round(float(start.equity * r.spy / start.spy), 2) if spy_ok and pd.notna(r.spy) else None}
+              for r in eq.itertuples()]
+    ret = (last.equity / start.equity - 1) * 100
+    spy_ret = (last.spy / start.spy - 1) * 100 if spy_ok else None
+    peak = eq["equity"].cummax()
+    max_dd = float(((eq["equity"] - peak) / peak).min() * 100)
+    holdings = [{"symbol": h.split(":")[0], "qty": float(h.split(":")[1])}
+                for h in str(last.get("holdings") or "").split() if ":" in h]
+
+    runs = []
+    if runs_path.exists():
+        rd = pd.read_csv(runs_path, dtype=str).fillna("")
+        runs = rd[rd["mode"] == "paper"].tail(15).iloc[::-1].to_dict("records")
+
+    latest = None
+    sig_files = sorted((STOCK_DIR / "signals").glob("*.json")) if (STOCK_DIR / "signals").exists() else []
+    if sig_files:
+        import json as _json
+        d = _json.loads(sig_files[-1].read_text())
+        sigs, dec = d.get("signals") or {}, d.get("decisions") or {}
+        rows = []
+        for t in sorted(dec):
+            row = {"ticker": t, "action": dec[t].get("action"), "quantity": dec[t].get("quantity", 0)}
+            for key, label in STOCK_ANALYSTS:
+                s = (sigs.get(key) or {}).get(t) or {}
+                row[label] = s.get("signal")
+            rows.append(row)
+        latest = {"date": d.get("date"), "model": d.get("model"), "rows": rows,
+                  "dry": not any(r.get("date") == d.get("date") and r.get("mode") == "paper" for r in runs)}
+
+    return {"start": start.time.isoformat(), "last": last.time.isoformat(),
+            "start_equity": float(start.equity), "equity": float(last.equity), "cash": float(last.cash),
+            "return_pct": round(ret, 2), "spy_pct": None if spy_ret is None else round(spy_ret, 2),
+            "excess_pts": None if spy_ret is None else round(ret - spy_ret, 2),
+            "max_dd": round(max_dd, 2), "holdings": holdings, "series": series,
+            "runs": runs, "latest": latest, "snapshots": len(eq)}

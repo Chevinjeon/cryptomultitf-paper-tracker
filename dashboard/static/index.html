@@ -49,6 +49,27 @@
     <div id="equity-table" class="table-view" hidden></div>
   </section>
 
+  <section id="stock" class="panel stock" aria-labelledby="stock-head" hidden>
+    <div class="panel-head">
+      <h2 id="stock-head">Stocks: AI analysts + QUBO</h2>
+      <a id="stock-run-link" class="btn" href="https://github.com/Chevinjeon/stock-paper-tracker/actions/workflows/stock-paper.yml" target="_blank" rel="noopener">Runs on GitHub</a>
+    </div>
+    <p class="blurb">Alpaca paper account, $100k. Buffett, Lynch and technical analysts on AAPL, MSFT, GOOGL, AMZN and NVDA, with a QUBO optimizer picking the portfolio. Runs weekdays at 10 AM New York time. Measured from its value on Dec 21, 2026.</p>
+    <div id="stock-figs" class="figs"></div>
+    <div id="stock-chart" class="chart"></div>
+    <div class="stock-grid">
+      <div>
+        <h3 class="minor-head" id="stock-signals-head">Latest signals</h3>
+        <div id="stock-signals"></div>
+      </div>
+      <div>
+        <h3 class="minor-head">Runs</h3>
+        <ul id="stock-runs" class="runs"></ul>
+      </div>
+    </div>
+    <p class="fineprint" id="stock-note"></p>
+  </section>
+
   <div class="lower">
     <section class="panel" aria-labelledby="activity-head">
       <div class="panel-head">

@@ -67,6 +67,7 @@ function render() {
   renderEquity(accts);
   renderRuns();
   renderTrades(accts);
+  renderStock(state.stock);
   $("#repo-link").href = state.repo_url;
   $("#btn-alert").hidden = STATIC;
   $("#btn-alert").disabled = !state.alerts_configured;
@@ -247,6 +248,36 @@ function renderTrades(accts) {
 }
 
 // ---------- backtests ----------
+
+function renderStock(s) {
+  const el = $("#stock");
+  el.hidden = !s;
+  if (!s) return;
+  const pts = (v) => v == null ? "n/a" : `${v > 0 ? "+" : ""}${v.toFixed(2)} pts`;
+  $("#stock-figs").innerHTML = `
+    <div><span class="fig-val">${money(s.equity)}</span><span class="fig-lab">account value</span></div>
+    <div><span class="fig-val ${sign(s.return_pct)}">${pct(s.return_pct)}</span><span class="fig-lab">since ${fmtDate(s.start, { month: "short", day: "numeric" })}</span></div>
+    <div><span class="fig-val ${sign(s.excess_pts)}">${pts(s.excess_pts)}</span><span class="fig-lab">vs SPY (${s.spy_pct == null ? "n/a" : pct(s.spy_pct)})</span></div>
+    <div><span class="fig-val">${s.max_dd.toFixed(1)}%</span><span class="fig-lab">worst drop</span></div>`;
+  lineChart($("#stock-chart"), [
+    { name: "Stock system", color: COLORS.cmtf, values: s.series.map((p) => ({ t: p.t, v: p.equity })) },
+    { name: "SPY", color: COLORS.bench, dash: true, values: s.series.filter((p) => p.spy != null).map((p) => ({ t: p.t, v: p.spy })) },
+  ], { height: 220 });
+  const L = s.latest;
+  const sig = (v) => v ? `<span class="${v === "bullish" ? "pos" : v === "bearish" ? "neg" : "muted"}">${esc(v)}</span>` : `<span class="muted">n/a</span>`;
+  $("#stock-signals-head").textContent = L ? `Latest signals (${fmtDate(L.date, { month: "short", day: "numeric" })}${L.dry ? ", practice run" : ""})` : "Latest signals";
+  $("#stock-signals").innerHTML = L
+    ? `<table><thead><tr><th>Stock</th><th>Buffett</th><th>Lynch</th><th>Technical</th><th>Decision</th></tr></thead><tbody>
+      ${L.rows.map((r) => `<tr><td>${esc(r.ticker)}</td><td>${sig(r.Buffett)}</td><td>${sig(r.Lynch)}</td><td>${sig(r.Technical)}</td>
+        <td>${r.action === "hold" || !r.quantity ? "Hold" : `${esc(r.action[0].toUpperCase() + r.action.slice(1))} ${r.quantity}`}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">No run yet. The first runs on the next weekday at 10 AM New York time.</p>`;
+  $("#stock-runs").innerHTML = s.runs.length ? s.runs.slice(0, 6).map((r) => {
+    const ok = r.status === "ok", closed = r.status === "market closed";
+    const what = ok ? (r.orders ? esc(r.orders) : "No trades") : closed ? "Market closed" : esc((r.error || r.status).replace(/^[A-Za-z]+Error: /, ""));
+    return `<li><span>${fmtDateTime(r.time)}</span><span class="${ok ? "pos" : closed ? "muted" : "neg"}">${what}</span></li>`;
+  }).join("") : `<li class="muted">No paper runs yet.</li>`;
+  $("#stock-note").textContent = `${s.snapshots} value snapshot${s.snapshots === 1 ? "" : "s"} so far. A run with any failed AI call places no orders. No go-live rules are written for this account yet.`;
+}
 
 async function runBacktest(ev) {
   ev.preventDefault();

@@ -19,7 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from analysis import ACCOUNTS, REPO, analyze, next_scheduled  # noqa: E402
+from analysis import ACCOUNTS, REPO, analyze, analyze_stock, next_scheduled  # noqa: E402
 
 GH_REPO = "Chevinjeon/cryptomultitf-paper-tracker"
 OUT = REPO / "_site"
@@ -41,6 +41,7 @@ def main():
     run_list, err = runs()
     status = {
         "accounts": [analyze(k) for k in ACCOUNTS],
+        "stock": analyze_stock(),  # None unless the private stock repo is checked out
         "runs": run_list, "runs_error": err,
         "sync_ok": True, "sync_msg": "",
         "next_run": next_scheduled(),
