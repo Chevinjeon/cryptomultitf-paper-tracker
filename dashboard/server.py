@@ -4,7 +4,7 @@ Reads the paper state that GitHub Actions commits to this repo (pulled with
 git), shows go-live readiness against the DRAFT criteria in the SynQubi
 CRYPTO_LIVE_TRADING_READINESS.md, and drives a few actions:
   - sync now (git pull)
-  - run today's paper update on GitHub (only if today's run hasn't succeeded)
+  - run a paper update on GitHub now (always safe: each 4h bar counts once)
   - send a test phone alert (ntfy)
   - run a backtest locally (offline twsq + cached Binance bars)
 
@@ -99,13 +99,8 @@ def run_paper():
     runs, err = gh_runs()
     if runs is None:
         raise HTTPException(502, f"Couldn't read GitHub runs: {err}")
-    today = datetime.now(timezone.utc).date().isoformat()
-    for r in runs:
-        if r["createdAt"][:10] == today and r["status"] != "completed":
-            raise HTTPException(409, "Today's update is already running. Refresh in a minute.")
-        if r["createdAt"][:10] == today and r["conclusion"] == "success":
-            raise HTTPException(409, "Today's update already ran. A second run in one day would "
-                                     "count twice toward the 3-day trend confirmation, so it's blocked.")
+    if any(r["status"] != "completed" for r in runs):
+        raise HTTPException(409, "An update is already running. Refresh in a minute.")
     code, out = sh(["gh", "workflow", "run", "paper-track.yml", "--repo", GH_REPO], timeout=30)
     if code != 0:
         raise HTTPException(502, f"GitHub refused the run: {out}")

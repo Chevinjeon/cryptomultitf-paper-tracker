@@ -1,11 +1,11 @@
 name: Publish dashboard
 
-# Rebuilds the read-only dashboard after every daily paper run, and whenever
-# the dashboard or paper state changes on main. (The daily run's own commits
+# Rebuilds the read-only dashboard after every paper run, and whenever
+# the dashboard or paper state changes on main. (The paper run's own commits
 # can't trigger "push" workflows, so workflow_run covers those.)
 on:
   workflow_run:
-    workflows: ["Daily paper track"]
+    workflows: ["Paper track"]
     types: [completed]
   push:
     branches: [main]

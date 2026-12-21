@@ -1,8 +1,11 @@
-name: Daily paper track
+name: Paper track
 
+# CryptoMultiTF steps once per 4h bar (it catches up on late or skipped runs
+# and ignores repeats, so a manual run is always safe). The trend blend runs
+# on the first run of each UTC day.
 on:
   schedule:
-    - cron: "10 0 * * *"   # 00:10 UTC daily, just after Kraken's daily bar closes
+    - cron: "10 0,4,8,12,16,20 * * *"   # 10 min after each Kraken 4h bar closes
   workflow_dispatch:
 
 permissions:
@@ -28,12 +31,17 @@ jobs:
           PAPER_STATE_DIR: paper_state
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python paper_track.py
-      - name: Run TrendBlend paper tracker
+      - name: Run TrendBlend paper tracker (first run of the UTC day)
         if: always()
         env:
           PAPER_STATE_DIR: paper_state/trend_blend
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python paper_track_trend_blend.py
+        run: |
+          if grep -q "^$(date -u +%Y-%m-%d)" "$PAPER_STATE_DIR/log.csv" 2>/dev/null; then
+            echo "Trend blend already ran today (UTC); skipping"
+          else
+            python paper_track_trend_blend.py
+          fi
       - name: Commit updated state
         if: always()
         run: |

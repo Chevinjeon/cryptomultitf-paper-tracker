@@ -87,7 +87,7 @@ def analyze(key):
     days = (last_ts - start).days
     review_date = (start + timedelta(days=MIN_DAYS)).date()
     criteria = [
-        {"id": "time", "label": "Six months of daily runs",
+        {"id": "time", "label": "Six months of tracking",
          "ok": days >= MIN_DAYS, "progress": min(1, days / MIN_DAYS),
          "detail": f"{days} of {MIN_DAYS} days; earliest review {review_date:%b %-d, %Y}"},
         {"id": "trades", "label": "At least 6 completed round trips",
@@ -135,10 +135,11 @@ def describe_tb(r):
 
 
 def next_scheduled():
+    """Next scheduled GitHub run: 10 minutes after each 4h bar closes (UTC)."""
     now = datetime.now(timezone.utc)
-    nxt = now.replace(hour=0, minute=10, second=0, microsecond=0)
-    if nxt <= now:
-        nxt += timedelta(days=1)
+    nxt = now.replace(hour=now.hour - now.hour % 4, minute=10, second=0, microsecond=0)
+    while nxt <= now:
+        nxt += timedelta(hours=4)
     return nxt.isoformat()
 
 

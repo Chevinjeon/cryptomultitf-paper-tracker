@@ -103,7 +103,7 @@ function critRow(c) {
 function renderAccounts(all) {
   $("#accounts").innerHTML = all.map((a) => {
     if (a.empty) return `<article class="account" style="--c:${COLORS[a.key]}"><h2>${esc(a.name)}</h2>
-      <p class="blurb">${esc(a.blurb)}</p><div class="empty">No runs yet. The first daily update fills this in.</div></article>`;
+      <p class="blurb">${esc(a.blurb)}</p><div class="empty">No runs yet. The first update fills this in.</div></article>`;
     const holdings = a.holdings.filter((h) => h.qty > 0);
     return `<article class="account" style="--c:${COLORS[a.key]}">
       <h2>${esc(a.name)}</h2>
@@ -128,7 +128,7 @@ function lineChart(el, series, { height = 300 } = {}) {
   const pts = series.flatMap((s) => s.values);
   const times = [...new Set(series.flatMap((s) => s.values.map((p) => +new Date(p.t))))].sort((a, b) => a - b);
   if (times.length < 2 || Math.max(...series.map((s) => s.values.length)) < 2) {
-    el.innerHTML = `<div class="empty">The chart starts once there are two daily updates.<br>The next one runs ${fmtDateTime(state.next_run)}.</div>`;
+    el.innerHTML = `<div class="empty">The chart starts once there are two updates.<br>The next one runs ${fmtDateTime(state.next_run)}.</div>`;
     return;
   }
   const W = Math.max(320, el.clientWidth || 800), H = height;
@@ -205,18 +205,24 @@ function renderEquity(accts) {
   if (accts[0]) series.push({ name: "Buy-and-hold", color: COLORS.bench, dash: true, values: accts[0].series.map((p) => ({ t: p.t, v: p.bh })) });
   lineChart($("#equity-chart"), series);
 
-  const rows = accts[0] ? accts[0].series.map((p, i) => ({ t: p.t, vals: accts.map((a) => a.series[i]?.[key]), bh: p.bh })) : [];
+  // The accounts update on different schedules, so join their points by time.
+  const byTime = new Map();
+  accts.forEach((a, k) => a.series.forEach((p) => {
+    const r = byTime.get(p.t) || { t: p.t, vals: accts.map(() => null), bh: p.bh };
+    r.vals[k] = p[key];
+    byTime.set(p.t, r);
+  }));
+  const rows = [...byTime.values()].sort((a, b) => +new Date(a.t) - +new Date(b.t));
   $("#equity-table").innerHTML = `<table><thead><tr><th>Update</th>${accts.map((a) => `<th class="num">${esc(a.name)}</th>`).join("")}<th class="num">Buy-and-hold</th></tr></thead>
     <tbody>${rows.slice().reverse().map((r) => `<tr><td>${fmtDateTime(r.t)}</td>${r.vals.map((v) => `<td class="num">${v == null ? "" : money(v)}</td>`).join("")}<td class="num">${money(r.bh)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function renderRuns() {
-  const today = new Date().toISOString().slice(0, 10);
-  const doneToday = (state.runs || []).some((r) => r.createdAt.slice(0, 10) === today && r.conclusion === "success");
+  const running = (state.runs || []).some((r) => r.status !== "completed");
   const btn = $("#btn-run");
-  btn.disabled = doneToday;
-  btn.textContent = doneToday ? "Today's update is done" : STATIC ? "Run today's update on GitHub" : "Run today's update";
-  btn.title = doneToday ? "A second run in one day would count twice toward the 3-day trend confirmation." : "";
+  btn.disabled = running;
+  btn.textContent = running ? "Update running" : STATIC ? "Run an update on GitHub" : "Run an update now";
+  btn.title = "Safe anytime: each 4-hour bar is only counted once, and missed bars are caught up.";
   $("#next-run").textContent = `Next automatic update: ${fmtDateTime(state.next_run)} (your time). Your laptop can be closed.`;
   if (!state.runs) {
     $("#runs").innerHTML = `<li><span class="error">Couldn't read GitHub runs. Is the gh command logged in?</span></li>`;
@@ -325,7 +331,7 @@ if (STATIC) {
   $("#btn-sync").textContent = "Refresh";
   $("#lab").innerHTML = `<div class="panel-head"><h2 id="lab-head">Backtest</h2></div>
     <p class="muted">Backtests need the price data and engine on your Mac, so they only run in the local dashboard. On your Mac, run <code>~/cryptomultitf-paper-tracker/dashboard/run.sh</code>.</p>
-    <p class="muted">This page is read-only and updates after each daily run.</p>`;
+    <p class="muted">This page is read-only and refreshes after every update.</p>`;
 }
 window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(() => state && renderEquity(state.accounts.filter((a) => !a.empty)), 150); });
 setInterval(load, 5 * 60 * 1000);
