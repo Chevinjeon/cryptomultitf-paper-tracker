@@ -23,12 +23,19 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Run paper tracker
+      - name: Run CryptoMultiTF paper tracker
         env:
           PAPER_STATE_DIR: paper_state
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python paper_track.py
+      - name: Run TrendBlend paper tracker
+        if: always()
+        env:
+          PAPER_STATE_DIR: paper_state/trend_blend
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python paper_track_trend_blend.py
       - name: Commit updated state
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
