@@ -31,6 +31,7 @@ Usage: poetry run python scripts/paper_track_crypto_multi_tf.py
 
 import json
 import os
+import urllib.request
 from datetime import datetime, timedelta
 
 import ccxt
@@ -102,6 +103,7 @@ def main():
 
     position_values = {}
     pending_rows = []
+    alerts = []
 
     for symbol in SYMBOLS:
         base = symbol.split("/")[0]
@@ -171,7 +173,15 @@ def main():
                 state["gated_state"][symbol] = new_gated_state
                 gated_state = new_gated_state
 
-        position_values[symbol] = state["qty"].get(symbol, 0.0) * current_price
+        new_qty = state["qty"].get(symbol, 0.0)
+        if triggered:
+            alerts.append(f"STOP-LOSS {symbol}: sold {current_qty:.6f} at ${current_price:,.2f} (entry ${entry:,.2f})")
+        elif new_qty > current_qty:
+            alerts.append(f"BUY {symbol}: {new_qty:.6f} at ${current_price:,.2f} (${new_qty * current_price:,.2f})")
+        elif new_qty < current_qty:
+            alerts.append(f"SELL {symbol}: {current_qty:.6f} at ${current_price:,.2f} (trend gate closed)")
+
+        position_values[symbol] = new_qty * current_price
         pending_rows.append((now, symbol, current_price, db, fast_bullish, gated_state, state["qty"][symbol], triggered))
 
     total_equity = state["cash"] + sum(position_values.values())
@@ -187,6 +197,38 @@ def main():
     print(f"  Cash: ${state['cash']:,.2f}  Stop-loss triggers to date: {state['stop_loss_triggers']}")
     for symbol in SYMBOLS:
         print(f"  {symbol}: qty={state['qty'][symbol]:.6f}  daily_bias={state['daily_bias'][symbol]}  gated_state={state['gated_state'][symbol]}")
+
+    # Push alerts (after state is saved, so a notification failure can never lose state).
+    ret = (total_equity / BUDGET - 1) * 100
+    footer = f"Equity ${total_equity:,.2f} ({ret:+.2f}%)"
+    if alerts:
+        notify("CryptoMultiTF paper trade", "\n".join(alerts + [footer]), tags="chart_with_upwards_trend")
+    if now.weekday() == 6:  # Sunday UTC
+        holdings = ", ".join(
+            f"{s.split('/')[0]} {state['qty'][s]:.6f}" for s in SYMBOLS if state["qty"].get(s, 0.0) > 0
+        ) or "all cash"
+        notify(
+            "CryptoMultiTF weekly",
+            f"{footer}\nHolding: {holdings}\nStop-losses to date: {state['stop_loss_triggers']}",
+            tags="calendar",
+        )
+
+
+def notify(title, message, tags=""):
+    """POST to ntfy.sh if NTFY_TOPIC is set. Never raises."""
+    topic = os.environ.get("NTFY_TOPIC")
+    if not topic:
+        return
+    try:
+        req = urllib.request.Request(
+            f"https://ntfy.sh/{topic}",
+            data=message.encode(),
+            headers={"Title": title, "Tags": tags},
+        )
+        urllib.request.urlopen(req, timeout=15).read()
+        print(f"  ntfy sent: {title}")
+    except Exception as e:  # alerting must not fail the run
+        print(f"  WARNING: ntfy send failed: {e}")
 
 
 if __name__ == "__main__":

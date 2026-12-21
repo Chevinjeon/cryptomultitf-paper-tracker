@@ -26,6 +26,7 @@ jobs:
       - name: Run paper tracker
         env:
           PAPER_STATE_DIR: paper_state
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python paper_track.py
       - name: Commit updated state
         run: |

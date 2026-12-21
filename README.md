@@ -14,3 +14,8 @@ places an order.
 
 Source of truth for the script: `scripts/paper_track_crypto_multi_tf.py` in the
 SynQubi ai-hedge-fund project.
+
+## Alerts
+Push notifications via ntfy.sh to the topic stored in the `NTFY_TOPIC` repo secret:
+one alert per run that buys, sells or hits the stop-loss, plus a weekly summary on
+Sundays (UTC). If the secret is missing or ntfy is down, the run still completes.
