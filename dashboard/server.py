@@ -171,8 +171,8 @@ def _run_job(job_id, req: BacktestReq):
 
 @app.post("/api/backtest")
 def start_backtest(req: BacktestReq):
-    if req.strategy not in ("cmtf", "trendblend", "coresat"):
-        raise HTTPException(400, "Pick one of the three strategies.")
+    if req.strategy not in ("cmtf", "trendblend", "coresat", "adaptive"):
+        raise HTTPException(400, "Pick one of the listed strategies.")
     if not (CACHE_START <= req.start < req.end <= CACHE_END):
         raise HTTPException(400, f"Dates must fall between {CACHE_START:%b %-d, %Y} and "
                                  f"{CACHE_END:%b %-d, %Y} (the price data on this Mac), start before end.")

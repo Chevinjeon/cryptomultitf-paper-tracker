@@ -184,3 +184,10 @@ td.num, th.num { text-align: right; }
   .bt-figs { grid-template-columns: repeat(2, 1fr); }
   .footer { flex-wrap: wrap; }
 }
+
+/* Self-tuning backtest: which settings it picked */
+.choices { margin-top: 16px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.choices summary { cursor: pointer; font-weight: 600; }
+.choices summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.choices p { margin: 8px 0; max-width: 70ch; }
+.choices table { width: 100%; }

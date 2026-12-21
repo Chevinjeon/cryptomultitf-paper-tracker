@@ -2,7 +2,7 @@
 
 const $ = (s, el = document) => el.querySelector(s);
 const COLORS = { cmtf: "var(--series-1)", trendblend: "var(--series-2)", bench: "var(--bench)" };
-const STRAT_NAMES = { cmtf: "CryptoMultiTF", trendblend: "Trend blend", coresat: "Core-satellite" };
+const STRAT_NAMES = { cmtf: "CryptoMultiTF", trendblend: "Trend blend", coresat: "Core-satellite", adaptive: "Self-tuning CryptoMultiTF" };
 let state = null;
 // Served from GitHub Pages (not this Mac): read-only, data from status.json.
 const STATIC = !["127.0.0.1", "localhost"].includes(location.hostname);
@@ -281,7 +281,12 @@ function showResult(r) {
       <div><span class="fig-val">${r.sharpe ?? "n/a"}</span><span class="fig-lab">Sharpe ratio</span></div>
       <div><span class="fig-val">${r.orders}</span><span class="fig-lab">trades at ${r.fee_pct.toFixed(2)}% each</span></div>
     </div>
-    <div id="bt-chart" class="chart"></div>`;
+    <div id="bt-chart" class="chart"></div>
+    ${r.choices ? `<details class="choices"><summary>Settings it picked (${r.choices.length - 1} switches)</summary>
+      <p class="muted">Each month it switches to whichever of 54 settings made the most over the past year. Before 2019 there isn't a full year of history, so it uses the original settings. In the test written down beforehand, it failed: it chased last year's winner and fell behind the fixed version.</p>
+      <table><thead><tr><th>From</th><th>Settings</th></tr></thead><tbody>
+      ${r.choices.map((c) => `<tr><td>${fmtDate(c.from, { month: "short", year: "numeric" })}</td><td>${esc(c.params)}${c.original ? " (original)" : ""}</td></tr>`).join("")}
+      </tbody></table></details>` : ""}`;
   lineChart($("#bt-chart"), [
     { name: STRAT_NAMES[r.strategy], color: r.strategy === "trendblend" ? COLORS.trendblend : COLORS.cmtf, values: r.series.map((p) => ({ t: p.t, v: p.strat })) },
     { name: "Buy-and-hold", color: COLORS.bench, dash: true, values: r.series.map((p) => ({ t: p.t, v: p.bh })) },

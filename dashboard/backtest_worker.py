@@ -24,6 +24,7 @@ from twsq.data.binance_prices import BinancePrices  # noqa: E402
 
 from src.strategies.crypto_multi_tf import CryptoMultiTF  # noqa: E402
 from src.strategies.crypto_trend_blend import CryptoTrendBlend  # noqa: E402
+from src.strategies import crypto_multi_tf_adaptive as adaptive  # noqa: E402
 
 SYMBOLS = ["BTC/USD", "ETH/USD"]
 BUDGET = 1000.0
@@ -52,6 +53,12 @@ def main():
         if a["strategy"] == "cmtf":
             eq, orders = run(CryptoMultiTF, "4h", a["name"], BUDGET)
             freq, bars_per_year = "4h", 6 * 365
+        elif a["strategy"] == "adaptive":
+            # Self-tuning CryptoMultiTF (pre-registered 2026-12-21; failed its test).
+            # Runs on the verified fast replica, not twsq, so no output folder.
+            s, e = (pd.Timestamp(x).strftime("%Y-%m-%d") for x in (start, end))
+            eq, trades, choices = adaptive.run_adaptive(s, e, fee=fee, slip=SLIP)
+            orders, freq, bars_per_year = len(trades), "4h", 6 * 365
         elif a["strategy"] == "trendblend":
             eq, orders = run(CryptoTrendBlend, "1d", a["name"], BUDGET)
             freq, bars_per_year = "1d", 365
@@ -82,6 +89,8 @@ def main():
             "series": [{"t": eq.index[i].isoformat(), "strat": round(float(eq.iloc[i]), 2),
                         "bh": round(float(bh.iloc[i]), 2)} for i in idx],
         }
+        if a["strategy"] == "adaptive":
+            result["choices"] = choices
         result["excess_pts"] = round(result["return_pct"] - result["bh_pct"], 2)
         Path(a["out"]).write_text(json.dumps(result))
     finally:
