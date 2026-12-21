@@ -1,0 +1,23 @@
+{
+  "daily_bias": {
+    "BTC/USD": false,
+    "ETH/USD": false
+  },
+  "daily_pending_streak": {
+    "BTC/USD": 0,
+    "ETH/USD": 0
+  },
+  "gated_state": {
+    "BTC/USD": false,
+    "ETH/USD": false
+  },
+  "entry_price": {},
+  "qty": {
+    "BTC/USD": 0.0,
+    "ETH/USD": 0.0
+  },
+  "cash": 1000.0,
+  "stop_loss_triggers": 0,
+  "started_at": "2026-12-21T05:37:24.197108",
+  "last_bar_close": "2026-12-21T04:00:00"
+}
