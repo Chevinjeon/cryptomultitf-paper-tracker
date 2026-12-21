@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper trading</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-title">
+    <h1>Paper trading</h1>
+    <p class="sub">Two $1,000 practice accounts on BTC and ETH, updated daily on GitHub.</p>
+  </div>
+  <div class="masthead-actions">
+    <span id="sync-state" class="sync-state">Loading…</span>
+    <button id="btn-sync" class="btn">Sync now</button>
+  </div>
+</header>
+
+<main>
+  <section class="verdict" aria-labelledby="verdict-head">
+    <div class="verdict-text">
+      <h2 id="verdict-head" class="verdict-head">Checking…</h2>
+      <p id="verdict-sub" class="verdict-sub"></p>
+    </div>
+    <div class="countdown" aria-live="polite">
+      <span id="countdown-num" class="countdown-num">–</span>
+      <span id="countdown-label" class="countdown-label">days until the earliest review</span>
+    </div>
+    <div id="readiness" class="readiness"></div>
+    <p class="fineprint">These go-live rules are a draft in CRYPTO_LIVE_TRADING_READINESS.md. All six must pass before real money.</p>
+  </section>
+
+  <section class="accounts" id="accounts" aria-label="Accounts"></section>
+
+  <section class="panel chart-panel" aria-labelledby="chart-head">
+    <div class="panel-head">
+      <h2 id="chart-head">Account value</h2>
+      <div class="controls">
+        <div class="seg" role="radiogroup" aria-label="Show values">
+          <button role="radio" aria-checked="true" data-fees="after" class="seg-btn">After fees</button>
+          <button role="radio" aria-checked="false" data-fees="before" class="seg-btn">Before fees</button>
+        </div>
+        <button class="btn btn-quiet" data-table-toggle="equity">Show as table</button>
+      </div>
+    </div>
+    <div id="equity-chart" class="chart"></div>
+    <div id="equity-table" class="table-view" hidden></div>
+  </section>
+
+  <div class="lower">
+    <section class="panel" aria-labelledby="activity-head">
+      <div class="panel-head">
+        <h2 id="activity-head">Daily updates</h2>
+        <button id="btn-run" class="btn">Run today's update</button>
+      </div>
+      <p id="next-run" class="muted"></p>
+      <ul id="runs" class="runs"></ul>
+      <h3 class="minor-head">Trades</h3>
+      <div id="trades"></div>
+    </section>
+
+    <section class="panel lab" aria-labelledby="lab-head">
+      <div class="panel-head">
+        <h2 id="lab-head">Backtest</h2>
+      </div>
+      <p class="muted">Runs on this Mac from saved prices (Aug 2017 to Aug 2026). Every period here has been studied before, so treat results as background, not proof.</p>
+      <form id="bt-form" class="bt-form">
+        <label>Strategy
+          <select name="strategy">
+            <option value="cmtf">CryptoMultiTF</option>
+            <option value="trendblend">Trend blend</option>
+            <option value="coresat">Core-satellite (70% hold, 30% CryptoMultiTF)</option>
+          </select>
+        </label>
+        <label>From <input type="date" name="start" value="2018-06-01" min="2017-08-17" max="2026-08-12" required></label>
+        <label>To <input type="date" name="end" value="2020-06-01" min="2017-08-17" max="2026-08-12" required></label>
+        <label>Fee per trade
+          <select name="fee_pct">
+            <option value="0.80" selected>0.80% (what Kraken charged you)</option>
+            <option value="0.40">0.40%</option>
+            <option value="0.25">0.25%</option>
+            <option value="0.15">0.15% (old assumption)</option>
+          </select>
+        </label>
+        <div class="presets" aria-label="Preset periods">
+          <button type="button" class="chip" data-range="2017-08-17,2018-06-01">2017 bubble</button>
+          <button type="button" class="chip" data-range="2018-06-01,2020-06-01">2018–20 bear</button>
+          <button type="button" class="chip" data-range="2020-06-01,2026-06-01">2020–26 bull</button>
+        </div>
+        <button type="submit" id="btn-bt" class="btn btn-primary">Run backtest</button>
+      </form>
+      <div id="bt-result" class="bt-result" aria-live="polite"></div>
+      <h3 class="minor-head">Earlier backtests</h3>
+      <div id="bt-history"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <button id="btn-alert" class="btn btn-quiet">Send a test alert to my phone</button>
+  <a id="repo-link" class="link" href="#" target="_blank" rel="noopener">Open the GitHub repo</a>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
