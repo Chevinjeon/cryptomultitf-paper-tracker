@@ -1,0 +1,54 @@
+name: Publish dashboard
+
+# Rebuilds the read-only dashboard after every daily paper run, and whenever
+# the dashboard or paper state changes on main. (The daily run's own commits
+# can't trigger "push" workflows, so workflow_run covers those.)
+on:
+  workflow_run:
+    workflows: ["Daily paper track"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["dashboard/**", "paper_state/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install pandas==2.3.3
+      - name: Build site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python dashboard/build_site.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

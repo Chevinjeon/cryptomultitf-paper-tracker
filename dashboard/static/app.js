@@ -4,6 +4,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const COLORS = { cmtf: "var(--series-1)", trendblend: "var(--series-2)", bench: "var(--bench)" };
 const STRAT_NAMES = { cmtf: "CryptoMultiTF", trendblend: "Trend blend", coresat: "Core-satellite" };
 let state = null;
+// Served from GitHub Pages (not this Mac): read-only, data from status.json.
+const STATIC = !["127.0.0.1", "localhost"].includes(location.hostname);
 let feesMode = "after";
 
 const money = (v) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -45,9 +47,11 @@ async function withButton(btn, busyText, fn) {
 
 async function load() {
   try {
-    state = await api("/api/status");
+    state = await api(STATIC ? `status.json?t=${Date.now()}` : "/api/status");
     render();
-    $("#sync-state").textContent = state.sync_ok
+    $("#sync-state").textContent = STATIC
+      ? `Updated ${fmtDateTime(state.now)}`
+      : state.sync_ok
       ? `Synced ${new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`
       : "Couldn't reach GitHub; showing the last synced data";
   } catch (e) {
@@ -64,6 +68,7 @@ function render() {
   renderRuns();
   renderTrades(accts);
   $("#repo-link").href = state.repo_url;
+  $("#btn-alert").hidden = STATIC;
   $("#btn-alert").disabled = !state.alerts_configured;
   $("#btn-alert").title = state.alerts_configured ? "" : "Add ntfy_topic to dashboard/local_config.json";
 }
@@ -210,7 +215,7 @@ function renderRuns() {
   const doneToday = (state.runs || []).some((r) => r.createdAt.slice(0, 10) === today && r.conclusion === "success");
   const btn = $("#btn-run");
   btn.disabled = doneToday;
-  btn.textContent = doneToday ? "Today's update is done" : "Run today's update";
+  btn.textContent = doneToday ? "Today's update is done" : STATIC ? "Run today's update on GitHub" : "Run today's update";
   btn.title = doneToday ? "A second run in one day would count twice toward the 3-day trend confirmation." : "";
   $("#next-run").textContent = `Next automatic update: ${fmtDateTime(state.next_run)} (your time). Your laptop can be closed.`;
   if (!state.runs) {
@@ -278,6 +283,7 @@ function showResult(r) {
 }
 
 async function loadHistory() {
+  if (STATIC) return;
   const h = await api("/api/backtests").catch(() => []);
   $("#bt-history").innerHTML = h.length
     ? `<table><thead><tr><th>Strategy</th><th>Period</th><th class="num">Fee</th><th class="num">Return</th><th class="num">vs hold</th></tr></thead><tbody>
@@ -289,9 +295,11 @@ async function loadHistory() {
 // ---------- wiring ----------
 
 $("#btn-sync").addEventListener("click", (e) => withButton(e.target, "Syncing…", async () => {
+  if (STATIC) { await load(); toast("Refreshed"); return; }
   try { await api("/api/sync", { method: "POST" }); await load(); toast("Synced with GitHub"); } catch (err) { toast(err.message, true); }
 }));
 $("#btn-run").addEventListener("click", (e) => withButton(e.target, "Starting…", async () => {
+  if (STATIC) { window.open(state.workflow_url, "_blank", "noopener"); toast("On GitHub, click Run workflow, then Run workflow again to confirm."); return; }
   try { await api("/api/run-paper", { method: "POST" }); toast("Today's update started on GitHub. It takes about a minute."); setTimeout(load, 5000); }
   catch (err) { toast(err.message, true); }
 }));
@@ -313,6 +321,12 @@ document.querySelectorAll("[data-range]").forEach((c) => c.addEventListener("cli
   $("#bt-form [name=start]").value = s; $("#bt-form [name=end]").value = e;
 }));
 $("#bt-form").addEventListener("submit", runBacktest);
+if (STATIC) {
+  $("#btn-sync").textContent = "Refresh";
+  $("#lab").innerHTML = `<div class="panel-head"><h2 id="lab-head">Backtest</h2></div>
+    <p class="muted">Backtests need the price data and engine on your Mac, so they only run in the local dashboard. On your Mac, run <code>~/cryptomultitf-paper-tracker/dashboard/run.sh</code>.</p>
+    <p class="muted">This page is read-only and updates after each daily run.</p>`;
+}
 window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(() => state && renderEquity(state.accounts.filter((a) => !a.empty)), 150); });
 setInterval(load, 5 * 60 * 1000);
 load();
