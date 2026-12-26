@@ -62,7 +62,7 @@ def analyze(key):
         cum_notional = sum(t["notional"] for t, tt in zip(trades, trade_times) if tt <= ts)
         paper = float(g["total_equity"].iloc[0])
         after_fees = paper - FEE * cum_notional
-        bh = sum((BUDGET / len(symbols)) * (1 - FEE) * g.loc[s, "price"] / first[s] for s in symbols)
+        bh = float(sum((BUDGET / len(symbols)) * (1 - FEE) * g.loc[s, "price"] / first[s] for s in symbols))
         peak = after_fees if peak is None else max(peak, after_fees)
         max_dd = min(max_dd, (after_fees / peak - 1) * 100)
         series.append({"t": ts.isoformat(), "paper": round(paper, 2),
