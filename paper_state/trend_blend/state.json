@@ -1,10 +1,10 @@
 {
-  "last_month": "2026-12",
+  "last_month": "2027-01",
   "qty": {
     "BTC/USD": 0.0,
     "ETH/USD": 0.0
   },
   "cash": 1000.0,
-  "rebalances": 1,
+  "rebalances": 2,
   "started_at": "2026-12-21T04:33:21.076343"
 }
